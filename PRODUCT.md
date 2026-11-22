@@ -25,13 +25,13 @@ Award-winning mentalist with 10+ years performing across Guatemala, Chile, Colom
 - Static site on Netlify at rafaelgmagia.com; single-file pages (embedded CSS/JS), no frameworks, no build step.
 - Strict CSP in netlify.toml (self + Google Fonts + Instagram embed domains only).
 - Spanish-only copy. Desktop-first, must work to 375px.
-- Ticket sales happen off-site at Ticketplate (`https://bp.ticketplate.com/checkout/conexiones-202610311900?type=seats`).
+- Ticket sales happen off-site at Ticketplate (`https://bp.ticketplate.com/checkout/conexiones-202612041900?type=seats`).
 
 ## Capabilities and Constraints
 
 - Contact forms are mailto-based (real delivery service pending).
-- Conexiones show facts (from the client's flyer and notes): Sábado 31 de octubre 2026 (edición Halloween) · Teatro Ocho, Las Mercedes, Caracas · doors 6:00 PM, show 7:00 PM · ages 12+ · tickets "desde Ref. 15 + fee" (was Ref. 10 until 2026-09-28) · sales final, no refunds. Date moved on 2026-09-28 from Sáb 29 de agosto to Sáb 31 de octubre, 7:00 PM; client kept doors at 6:00 PM.
-- Production credits on flyer: Producción general Dennys Alexander Ledezma; asistencia de escena Gadir Garmendia; asistencia general Rudén Rodríguez; fotografía/arte/iluminación Shonny Romero. Sponsors/venues on flyer: Producciones Dionisíacas, Ticketplate, Teatro Ocho, Baruta.
+- Conexiones show facts (from the client's flyer and notes): Viernes 4 de diciembre 2026 · Teatro Ocho, Las Mercedes, Caracas · doors 6:00 PM, show 7:00 PM · ages 12+ · tickets "desde Ref. 15 + fee" (was Ref. 10 until 2026-09-28) · sales final, no refunds. Date moved on 2026-11-22 from Sáb 31 de octubre to Vie 4 de diciembre, 7:00 PM.
+- Production credits on flyer: Producción general Dennys Alexander Ledezma; asistencia de escena Christian Corrie (updated on December 4 flyer, previously Gadir Garmendia); asistencia general Rudén Rodríguez; fotografía/arte/iluminación Shonny Romero. Sponsors/venues on flyer: Producciones Dionisíacas, Ticketplate, Teatro Ocho, Baruta.
 
 ## Brand Commitments
 
@@ -44,9 +44,9 @@ Award-winning mentalist with 10+ years performing across Guatemala, Chile, Colom
 
 ## Evidence on Hand
 
-- Flyer originals: `flyer-conexiones/` (August set: portrait 960×1280, square 1080×1080, story 720×1280; Halloween set: `halloween-3x4.jpg` 1500×2000, `halloween-1x1.jpg` 1080×1080, `halloween-9x16.jpg` 1080×1920). The live page uses `conexiones-app/public/img/poster-conexiones-960x1280.jpg`; `img/conexiones-flyer.jpg` and `img/conexiones-og.jpg` belong to the legacy page.
+- Flyer originals: `flyer-conexiones/` (August set: portrait 960×1280, square 1080×1080, story 720×1280; Halloween set: `halloween-3x4.jpg` 1500×2000, `halloween-1x1.jpg` 1080×1080, `halloween-9x16.jpg` 1080×1920; December set: `diciembre-3x4.jpg` 768×1024). The live page uses `conexiones-app/public/img/poster-conexiones-960x1280.jpg`; `img/conexiones-flyer.jpg` and `img/conexiones-og.jpg` belong to the legacy page.
 - Client-written synopsis for Conexiones (in use on /conexiones): tarot, Cubo Rubik, "romper tus propias jaulas mentales", hook "¿Es posible leer lo que no se dice?".
-- One Instagram reel embed authorized: `https://www.instagram.com/reel/DYm2tfcuRST/` (@rafaelgmagia). Reels 2–3 pending from client.
+- Promo video in `#reel`: self-hosted 720x1280 H.264/AAC MP4 (`conexiones-app/public/video/conexiones-promo.mp4` + `public/img/conexiones-promo-poster.jpg`, transcoded from `IMG_3594.MOV`). Legacy Instagram reel (`https://www.instagram.com/reel/DYm2tfcuRST/`) component remains in `components/InstagramReel.tsx`.
 - Show/press photos in `img/` and source folders. Client logos (Hard Rock Cafe, CAVEP, Farmatodo, Teatrex) as text/webp marquee.
 - No testimonials, reviews, or attendance figures on hand — do not fabricate.
 

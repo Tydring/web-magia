@@ -1,14 +1,14 @@
 import Image from "next/image";
 import Fx from "@/components/Fx";
-import InstagramReel from "@/components/InstagramReel";
 import poster from "@/public/img/poster-conexiones-960x1280.jpg";
 import heroEyes from "@/public/img/hero-conexiones-ojos-1000x800.jpg";
+import videoPoster from "@/public/img/conexiones-promo-poster.jpg";
 
 /*
   La compra empieza en la seleccion de asientos (la ruta /select/Gold dejo de
-  funcionar). Funcion nueva: sabado 31 de octubre, 7:00 PM, edicion Halloween.
+  funcionar). Funcion nueva: viernes 4 de diciembre, 7:00 PM.
 */
-const TICKETS_URL = "https://bp.ticketplate.com/checkout/conexiones-202610311900?type=seats";
+const TICKETS_URL = "https://bp.ticketplate.com/checkout/conexiones-202612041900?type=seats";
 
 export default function Page() {
   return (
@@ -157,7 +157,7 @@ export default function Page() {
                 data-line-inner
                 className="text-[10px] font-medium uppercase tracking-[0.18em] text-accent md:text-[12px] md:tracking-[0.22em]"
               >
-                Sábado 31 de octubre · Teatro Ocho, Las Mercedes, Caracas
+                Viernes 4 de diciembre · Teatro Ocho, Las Mercedes, Caracas
               </p>
             </div>
             <div className="mt-10 overflow-hidden">
@@ -276,7 +276,7 @@ export default function Page() {
               <div data-zoom className="glow-panel relative aspect-[3/4] overflow-hidden">
                 <Image
                   src={poster}
-                  alt="Flyer oficial de Conexiones, edición Halloween: Rafael Gorrochotegui con la mano extendida hacia el frente, sábado 31 de octubre, 7:00 PM, Teatro Ocho"
+                  alt="Flyer oficial de Conexiones, nueva fecha: Rafael Gorrochotegui con la mano extendida hacia el frente, viernes 4 de diciembre, 7:00 PM, Teatro Ocho"
                   fill
                   sizes="(min-width: 768px) 40vw, 90vw"
                   className="object-cover"
@@ -318,7 +318,7 @@ export default function Page() {
           </div>
         </section>
 
-        {/* 5. EL REEL. Embed oficial de Instagram, carga diferida. */}
+        {/* 5. EL VIDEO. Promo oficial en MP4 (H.264/AAC), carga bajo demanda. */}
         <section id="reel" data-reveal className="relative z-10 px-6 py-28 md:py-36">
           <div className="mx-auto max-w-2xl text-center">
             <p
@@ -328,7 +328,19 @@ export default function Page() {
               Míralo en movimiento
             </p>
             <div data-rc className="mt-10">
-              <InstagramReel url="https://www.instagram.com/reel/DYm2tfcuRST/" />
+              <div className="glow-panel relative mx-auto aspect-[9/16] w-full max-w-[380px] overflow-hidden bg-black">
+                <video
+                  controls
+                  playsInline
+                  preload="metadata"
+                  poster={videoPoster.src}
+                  aria-label="Video promocional de Conexiones, nueva fecha viernes 4 de diciembre en Teatro Ocho"
+                  className="h-full w-full object-cover"
+                >
+                  <source src="/conexiones/video/conexiones-promo.mp4" type="video/mp4" />
+                  Tu navegador no soporta la reproducción de video.
+                </video>
+              </div>
             </div>
           </div>
         </section>
@@ -356,7 +368,7 @@ export default function Page() {
             >
               <div className="flex items-baseline justify-between gap-6 border-b border-accent-dim/40 pb-3">
                 <dt className="text-accent">Fecha</dt>
-                <dd className="text-right text-ivory/85">Sábado 31 de octubre de 2026</dd>
+                <dd className="text-right text-ivory/85">Viernes 4 de diciembre de 2026</dd>
               </div>
               <div className="flex items-baseline justify-between gap-6 border-b border-accent-dim/40 pb-3">
                 <dt className="text-accent">Hora</dt>
@@ -411,7 +423,7 @@ export default function Page() {
         <p className="mt-8 text-[11px] leading-[1.9] tracking-[0.08em] text-ivory/45">
           Una producción de Producciones Dionisíacas
           <br />
-          Producción general: Dennys Alexander Ledezma · Asistencia de escena: Gadir Garmendia
+          Producción general: Dennys Alexander Ledezma · Asistencia de escena: Christian Corrie
           <br />
           Asistencia general: Rudén Rodríguez · Fotografía, arte e iluminación: Shonny Romero
         </p>

@@ -258,12 +258,12 @@ Text-based names — no image files available:
 - `conexiones-app/`: Next.js App Router + Tailwind 4 + GSAP ScrollTrigger, static export with `basePath: "/conexiones"`. Anton for titles, flyer red as accent. One hero animation: the thread (el hilo), in `components/Fx.tsx`. Design notes in `conexiones-app/README.md`.
 - Event copy lives in `app/page.tsx` (`TICKETS_URL`, hero date line, details list) and `app/layout.tsx` (meta and OG descriptions). The flyer in "El show" is `public/img/poster-conexiones-960x1280.jpg`; the hero background is `public/img/hero-conexiones-ojos-1000x800.jpg`, an eyes-only crop of the same art (eye midpoint at 50% / 30%, crop box documented in the `page.tsx` comment). Price: "Desde Ref. 15 + fee" since 2026-09-28. No OG image is set yet.
 - 2026-09-28: new date, Sábado 31 de octubre 2026, 7:00 PM (edición Halloween), doors still 6:00 PM per the client. Ticket link `https://bp.ticketplate.com/checkout/conexiones-202610311900?type=seats`. Poster replaced with the Halloween art; sources in `flyer-conexiones/halloween-{3x4,1x1,9x16}.jpg`.
+- 2026-11-22: new date, Viernes 4 de diciembre 2026, 7:00 PM (doors 6:00 PM, Teatro Ocho, Desde Ref. 15 + fee). Ticket link `https://bp.ticketplate.com/checkout/conexiones-202612041900?type=seats`. Poster swapped to December 4 art (`flyer-conexiones/diciembre-3x4.jpg`, 768x1024; asistencia de escena credit updated to Christian Corrie). Section 5 (`#reel`) now plays the self-hosted H.264 promo video (`public/video/conexiones-promo.mp4` + `public/img/conexiones-promo-poster.jpg`, transcoded from `IMG_3594.MOV`); `InstagramReel.tsx` stays in `components/` if needed later.
 
 ### 🔲 Remaining before launch
 - Contact forms submit via `mailto:` (opens the visitor's mail app). Wire Formspree or EmailJS for real delivery.
 - Logos 4–6 in the marquee still have generic `alt="Logo"`; get real names from Rafael.
-- Conexiones: only one reel embedded (`InstagramReel` in `conexiones-app/app/page.tsx`); reels 2 and 3 still pending from the client.
-- Conexiones: the app sets no OG image; `flyer-conexiones/halloween-1x1.jpg` is the candidate.
+- Conexiones: the app sets no OG image; `flyer-conexiones/diciembre-3x4.jpg` or a 1:1 / 1200x630 crop is the candidate.
 
 ---
 

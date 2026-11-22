@@ -75,7 +75,7 @@ function settledBounds(el: HTMLElement): Box {
 
 function contentBoxes(): Box[] {
   const sel =
-    "main h1, main h2, main h3, main p, main dl, main a, main img, main blockquote, main iframe, footer p, footer nav";
+    "main h1, main h2, main h3, main p, main dl, main a, main img, main video, main blockquote, main iframe, footer p, footer nav";
   const out: Box[] = [];
   document.querySelectorAll<HTMLElement>(sel).forEach((el) => {
     // El fondo del hero es decorativo: el hilo puede pasar por delante.
