@@ -1,5 +1,15 @@
+/**
+ * Root layout for the "Conexiones" landing page.
+ *
+ * Responsibilities:
+ * - Loads Google Fonts (`Anton` for poster-scale headings, `Montserrat` for body copy)
+ *   and binds them to CSS custom properties (`--font-anton`, `--font-montserrat`).
+ * - Declares SEO, OpenGraph, and Twitter card metadata from `lib/show.ts`.
+ * - Applies the global `.grain` film-grain and vignette overlay on `<body>`.
+ */
 import type { Metadata, Viewport } from "next";
 import { Anton, Montserrat } from "next/font/google";
+import { SHOW_CONFIG, SITE_URL, withBasePath } from "@/lib/show";
 import "./globals.css";
 
 const anton = Anton({
@@ -17,17 +27,31 @@ const montserrat = Montserrat({
   display: "swap",
 });
 
+const ogImagePath = withBasePath("/img/poster-conexiones-960x1280.jpg");
+
 export const metadata: Metadata = {
-  metadataBase: new URL("https://rafaelgmagia.com"),
-  title: "Conexiones | Un espectáculo de Rafael Gorrochotegui",
-  description:
-    "Hay hilos que no se ven. Esta noche, sí. Magia y mentalismo en vivo con Rafael Gorrochotegui. Viernes 4 de diciembre, Teatro Ocho, Las Mercedes, Caracas.",
+  metadataBase: new URL(SITE_URL),
+  title: SHOW_CONFIG.metaTitle,
+  description: SHOW_CONFIG.metaDescription,
   openGraph: {
-    title: "Conexiones | Un espectáculo de Rafael Gorrochotegui",
-    description:
-      "Magia y mentalismo en vivo. Viernes 4 de diciembre, Teatro Ocho, Las Mercedes, Caracas.",
+    title: SHOW_CONFIG.metaTitle,
+    description: SHOW_CONFIG.ogDescription,
     locale: "es_VE",
     type: "website",
+    images: [
+      {
+        url: ogImagePath,
+        width: 960,
+        height: 1280,
+        alt: SHOW_CONFIG.posterAlt,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SHOW_CONFIG.metaTitle,
+    description: SHOW_CONFIG.ogDescription,
+    images: [ogImagePath],
   },
 };
 

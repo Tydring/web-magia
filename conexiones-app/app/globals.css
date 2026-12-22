@@ -1,10 +1,10 @@
 @import "tailwindcss";
 
-/*
-  Token law: london.derrenbrown.co.uk.md (taste file), estetica del show aplicada:
-  escenario negro, un solo eje rojo (las lineas del show) en tres intensidades,
-  profundidad por brillo. Rojo muestreado del flyer oficial (banda #c1272d, #d63831).
-*/
+/* ==========================================================================
+   CONEXIONES DESIGN TOKENS (Tailwind v4 @theme)
+   Palette sampled from the official show flyer: pure black stage ground,
+   warm ivory copy, and a single red accent axis in four intensities.
+   ========================================================================== */
 @theme {
   --color-stage: #000000;
   --color-ivory: #f0ece4;
@@ -19,6 +19,9 @@
   --ease-token: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* ==========================================================================
+   BASE DOCUMENT STYLES
+   ========================================================================== */
 html {
   background: var(--color-stage);
   scroll-behavior: smooth;
@@ -32,15 +35,19 @@ body {
   overflow-x: hidden;
 }
 
-/* Single motion token for the quiet layer, per taste file */
+/* Uniform 300ms transition curve for interactive controls */
 a,
 button {
-  transition: color 0.3s var(--ease-token), background-color 0.3s var(--ease-token),
-    border-color 0.3s var(--ease-token), box-shadow 0.3s var(--ease-token),
-    opacity 0.3s var(--ease-token), text-shadow 0.3s var(--ease-token);
+  transition:
+    color 0.3s var(--ease-token),
+    background-color 0.3s var(--ease-token),
+    border-color 0.3s var(--ease-token),
+    box-shadow 0.3s var(--ease-token),
+    opacity 0.3s var(--ease-token),
+    text-shadow 0.3s var(--ease-token);
 }
 
-/* Visible focus on interactive elements, AA requirement */
+/* High-contrast keyboard focus ring (WCAG AA) */
 a:focus-visible,
 button:focus-visible {
   outline: 2px solid var(--color-accent-bright);
@@ -48,21 +55,35 @@ button:focus-visible {
   border-radius: 999px;
 }
 
-/* The only offset shadow on the page belongs to the CTA, per taste file */
+/* ==========================================================================
+   ELEVATION & LIGHTING
+   ========================================================================== */
+
+/* Primary ticket CTA button shadow + hover red halo */
 .cta-principal {
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.45), 0 6px 6px rgba(0, 0, 0, 0.35);
+  box-shadow:
+    0 10px 20px rgba(0, 0, 0, 0.45),
+    0 6px 6px rgba(0, 0, 0, 0.35);
 }
 .cta-principal:hover {
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5), 0 0 18px rgba(242, 84, 63, 0.4);
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, 0.5),
+    0 0 18px rgba(242, 84, 63, 0.4);
 }
 
-/* Glow depth system: zero-offset red light, never cast shadows */
+/* Media framing: zero-offset ambient red glow used on the poster and promo video */
 .glow-panel {
-  box-shadow: 0 0 12px 1px rgba(214, 56, 49, 0.32), 0 0 33px 4px rgba(214, 56, 49, 0.12),
+  box-shadow:
+    0 0 12px 1px rgba(214, 56, 49, 0.32),
+    0 0 33px 4px rgba(214, 56, 49, 0.12),
     inset 0 0 40px rgba(0, 0, 0, 0.35);
 }
 
-/* Film grain, pure CSS via inline SVG turbulence, fixed at 4% */
+/* ==========================================================================
+   ATMOSPHERIC OVERLAYS (Pure CSS, zero network requests)
+   ========================================================================== */
+
+/* Subtle 4% SVG fractal-noise film grain across the viewport */
 .grain::before {
   content: "";
   position: fixed;
@@ -75,22 +96,23 @@ button:focus-visible {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* Soft vignette, pure CSS */
+/* Soft radial vignette framing the stage edges */
 .grain::after {
   content: "";
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 41;
-  background: radial-gradient(ellipse 120% 90% at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.5) 100%);
+  background: radial-gradient(
+    ellipse 120% 90% at 50% 45%,
+    transparent 55%,
+    rgba(0, 0, 0, 0.5) 100%
+  );
 }
 
-/*
-  El trazo del hilo. Sin JS se queda con la ruta de respaldo del HTML.
-  No lleva vector-effect: el SVG usa un viewBox 1:1 con la pagina, asi que
-  el grosor y el patron de guiones ya estan en pixeles reales.
-*/
-
+/* ==========================================================================
+   REDUCED MOTION FALLBACK
+   ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

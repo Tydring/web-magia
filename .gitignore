@@ -1,5 +1,23 @@
+# OS & editor files
 .DS_Store
-.playwright-mcp/
+Thumbs.db
+.vscode/
+.idea/
+
+# Dependencies & build outputs
 node_modules/
 .next/
+out/
 dist/
+*.tsbuildinfo
+
+# Local environment overrides
+.env
+.env.local
+.env.*.local
+
+# Logs & local tool caches
+*.log
+.playwright-mcp/
+.claude/
+.impeccable/

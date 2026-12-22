@@ -1,52 +1,69 @@
 "use client";
 
+/**
+ * Client-side motion and SVG thread ("el hilo") controller for the Conexiones landing page.
+ *
+ * Architecture:
+ * - Signature animation: a continuous red SVG thread (`#hilo-svg`) measured directly
+ *   against the live page layout. It hangs in long vertical bezier curves (no sharp
+ *   corners), threads through the three `[data-hilo-node]` points in `#experiencia`,
+ *   and uses a calculated `stroke-dasharray` mask so it appears to pass behind any text
+ *   or media element it crosses.
+ * - Scroll drawing: a `<clipPath>` rectangle (`#hilo-clip-rect`) expands smoothly as
+ *   the visitor scrolls, leaving `stroke-dasharray` dedicated strictly to element cuts.
+ * - Quiet motion layer: masked hero line reveals (`[data-line-inner]`), 24px section
+ *   rises (`[data-reveal]` / `[data-rc]`), and subtle 1.05 -> 1.0 poster settles (`[data-zoom]`).
+ * - Accessibility: when `prefers-reduced-motion: reduce` is active, all content is
+ *   immediately visible and the thread renders static while still recomputing on resize
+ *   so it never overlaps text.
+ */
+
 import { useEffect } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
-/*
-  All motion lives here. One signature animation: el hilo.
-  Everything else is the quiet layer: masked title lines, 24px rises, image settles.
-  With prefers-reduced-motion the thread renders fully drawn and every state is instant.
+/* -------------------------------------------------------------------------- */
+/* Thread geometry tuning constants                                           */
+/* -------------------------------------------------------------------------- */
 
-  Ley del hilo. Es un hilo colgando, no una cañeria: solo curvas largas, ni una
-  esquina. Dos reglas lo garantizan a cualquier ancho:
-    1. Cada desvio lateral se resuelve en SWEEP px de caida por px de
-       desplazamiento, con un minimo de MIN_SWEEP. Nada de codos.
-    2. Las manijas de cada curva miden 0.45 del tramo, menos de la mitad, asi
-       que los puntos de control nunca se cruzan y la linea no se dobla sobre
-       si misma.
-  Y cuando el camino cruza un elemento, el hilo ni lo esquiva ni lo tapa: se
-  corta a CUT_PAD del elemento y reaparece al otro lado, como si pasara por
-  detras de la pagina. Cortarlo es mas bonito que retorcerlo.
-*/
+/** Clearance (px) around content boxes when choosing which margin the thread hangs in. */
+const CLEAR = 10;
 
-const CLEAR = 10; // px de aire para decidir por donde cuelga
-/*
-  El hilo se corta a esta distancia del elemento que cruza. Tiene que ser menor
-  que el aire que deja la banda al colgar (CLEAR), o en un movil, donde el
-  margen de pagina es de 24px, la propia bajada por el costado se cortaria
-  entera y el hilo desapareceria durante secciones completas.
-*/
+/**
+ * Padding (px) around content boxes when cutting the thread behind elements.
+ * Must stay smaller than `CLEAR` so mobile side margins (~24px) do not wipe out
+ * the entire vertical run.
+ */
 const CUT_PAD = 8;
-const MIN_RUN = 30; // px: un trozo mas corto que esto es mugre, no se dibuja
-const SAMPLE = 6; // px entre muestras al calcular los cortes
-const SWEEP = 1.9; // px de caida por cada px de desplazamiento lateral
-const MIN_SWEEP = 96; // ninguna curva lateral se resuelve en menos que esto
-// Cuanto se separa el hilo del borde de la pantalla. En un movil el margen
-// lateral es de 24px, asi que ahi tiene que ser mucho menor que en escritorio.
+
+/** Minimum visible dash length (px); shorter fragments are discarded as visual noise. */
+const MIN_RUN = 30;
+
+/** Sampling step (px) along the SVG path when detecting intersections with content boxes. */
+const SAMPLE = 6;
+
+/** Minimum vertical drop (px) required per 1px of horizontal travel to prevent sharp elbows. */
+const SWEEP = 1.9;
+
+/** Floor for any lateral bezier transition height (px). */
+const MIN_SWEEP = 96;
+
+/** Responsive outer margin (px) keeping the thread off the raw viewport edge. */
 const edgeInset = (W: number) => Math.max(8, Math.min(26, W * 0.018));
 
 type Box = { t: number; b: number; l: number; r: number };
 type Pt = { x: number; y: number };
 
-/*
-  Sitio final del elemento, no el que ocupa mientras se revela. Los bloques con
-  data-rc entran desplazados 24px y las imagenes con data-zoom empiezan un 5%
-  mas grandes: midiendo eso creeriamos que hay texto donde habra un hueco, o
-  que la foto llega mas al borde de lo que va a llegar. Se deshace el
-  desplazamiento y la escala del ancestro animado, y queda la caja de reposo.
-*/
+/* -------------------------------------------------------------------------- */
+/* DOM measurement helpers                                                    */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Returns an element's final resting bounding box in document coordinates,
+ * undoing any active GSAP translate/scale transform on animated ancestors
+ * (`[data-rc]`, `[data-line-inner]`, `[data-zoom]`). Without this, the thread
+ * would measure elements mid-animation and drift out of alignment after reveal.
+ */
 function settledBounds(el: HTMLElement): Box {
   const r = el.getBoundingClientRect();
   const box = { t: r.top + window.scrollY, b: r.bottom + window.scrollY, l: r.left, r: r.right };
@@ -60,7 +77,7 @@ function settledBounds(el: HTMLElement): Box {
   } catch {
     return box;
   }
-  // La escala tiene su origen en el centro del elemento animado, ya sin mover.
+  // Invert scale around the animated ancestor's resting center point.
   const mr = moved.getBoundingClientRect();
   const cx = mr.left + mr.width / 2 - m.e;
   const cy = mr.top + window.scrollY + mr.height / 2 - m.f;
@@ -73,12 +90,13 @@ function settledBounds(el: HTMLElement): Box {
   };
 }
 
+/** Collects resting bounding boxes for all foreground content the thread should avoid or pass behind. */
 function contentBoxes(): Box[] {
   const sel =
     "main h1, main h2, main h3, main p, main dl, main a, main img, main video, main blockquote, main iframe, footer p, footer nav";
   const out: Box[] = [];
   document.querySelectorAll<HTMLElement>(sel).forEach((el) => {
-    // El fondo del hero es decorativo: el hilo puede pasar por delante.
+    // Hero background artwork is decorative; the thread is allowed over it.
     if (el.tagName === "IMG" && el.closest("#hero")) return;
     const r = el.getBoundingClientRect();
     if (r.width < 4 || r.height < 4) return;
@@ -89,7 +107,7 @@ function contentBoxes(): Box[] {
 
 const inflate = (b: Box, p: number): Box => ({ t: b.t - p, b: b.b + p, l: b.l - p, r: b.r + p });
 
-/** Puntos por donde el hilo debe pasar: el canal de LA EXPERIENCIA. */
+/** Returns sorted center coordinates of `[data-hilo-node]` knots in `#experiencia`. */
 function nodePoints(): Pt[] {
   const out: Pt[] = [];
   document.querySelectorAll<HTMLElement>("[data-hilo-node]").forEach((el) => {
@@ -101,14 +119,14 @@ function nodePoints(): Pt[] {
   return out.sort((a, b) => a.y - b.y);
 }
 
-/** Redondeo corto para que la ruta no sea una cadena enorme. */
-const r = (n: number) => Math.round(n * 10) / 10;
+/** Rounds coordinates to 0.1px to keep SVG path strings compact. */
+const round1 = (n: number) => Math.round(n * 10) / 10;
 
-/*
-  Bandas de aire libre a cada lado del contenido, para un tramo vertical dado.
-  El hilo cuelga dentro de la banda, no pegado al borde de la pantalla: pegado
-  al borde parece un marco de la interfaz, no un hilo.
-*/
+/* -------------------------------------------------------------------------- */
+/* Thread path generation and behind-content cut masking                      */
+/* -------------------------------------------------------------------------- */
+
+/** Finds the free horizontal corridor to the right of content within vertical range [y1, y2]. */
 function bandRight(y1: number, y2: number, boxes: Box[], W: number): [number, number] {
   let maxR = 0;
   for (const b of boxes) if (b.b > y1 && b.t < y2) maxR = Math.max(maxR, b.r);
@@ -118,6 +136,7 @@ function bandRight(y1: number, y2: number, boxes: Box[], W: number): [number, nu
   return lo < hi ? [lo, hi] : [hi, hi];
 }
 
+/** Finds the free horizontal corridor to the left of content within vertical range [y1, y2]. */
 function bandLeft(y1: number, y2: number, boxes: Box[], W: number): [number, number] {
   let minL = W;
   for (const b of boxes) if (b.b > y1 && b.t < y2) minL = Math.min(minL, b.l);
@@ -126,36 +145,38 @@ function bandLeft(y1: number, y2: number, boxes: Box[], W: number): [number, num
   return lo < hi ? [lo, hi] : [lo, lo];
 }
 
-/*
-  Caida minima que necesita un desvio lateral. Es la regla que impide los
-  codos: cuanto mas se mueve el hilo de lado, mas tiene que caer para hacerlo.
-*/
+/** Computes minimum vertical drop needed for a smooth horizontal transition of `dx` pixels. */
 const sweep = (dx: number) => Math.max(MIN_SWEEP, Math.abs(dx) * SWEEP);
 
-/*
-  De puntos a curva. Cada tramo entra y sale en vertical, y las manijas miden
-  0.45 del alto, menos de la mitad: los controles no se cruzan nunca, asi que
-  la linea no puede hacer un gancho ni doblarse sobre si misma.
-*/
+/**
+ * Converts waypoints into an SVG path string using cubic beziers with vertical tangents.
+ * Control handles are 45% of each segment's vertical span (< 50%), guaranteeing handles
+ * never cross and the curve never kinks or loops back on itself.
+ */
 function smooth(pts: Pt[]): string {
-  let d = `M ${r(pts[0].x)} ${r(pts[0].y)}`;
+  let d = `M ${round1(pts[0].x)} ${round1(pts[0].y)}`;
   for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1];
     const b = pts[i];
     if (Math.abs(b.x - a.x) < 0.4) {
-      d += ` L ${r(b.x)} ${r(b.y)}`;
+      d += ` L ${round1(b.x)} ${round1(b.y)}`;
       continue;
     }
     const h = (b.y - a.y) * 0.45;
-    d += ` C ${r(a.x)} ${r(a.y + h)}, ${r(b.x)} ${r(b.y - h)}, ${r(b.x)} ${r(b.y)}`;
+    d += ` C ${round1(a.x)} ${round1(a.y + h)}, ${round1(b.x)} ${round1(b.y - h)}, ${round1(b.x)} ${round1(b.y)}`;
   }
   return d;
 }
 
+/**
+ * Measures the current document layout and constructs the full-page thread path
+ * plus inflated content cut boxes. Returns `null` if the document is not measurable yet.
+ */
 function buildPath(): { d: string; cuts: Box[]; w: number; h: number } | null {
   const H = document.documentElement.scrollHeight;
   const W = document.documentElement.clientWidth;
   if (!H || !W) return null;
+
   const hero = document.getElementById("hero");
   const footer = document.querySelector("footer");
   const fromY = hero ? hero.getBoundingClientRect().bottom + window.scrollY : 0;
@@ -169,11 +190,6 @@ function buildPath(): { d: string; cuts: Box[]; w: number; h: number } | null {
   const endY = toY - 8;
   if (endY - startY < 240) return null;
 
-  /*
-    Donde cuelga el hilo en un tramo: dentro de la banda de aire libre de TODO
-    el tramo, lo mas cerca posible de su destino. Se decide antes de bajar,
-    para que la linea no tenga que corregirse por el camino.
-  */
   const hangSpot = (y1: number, y2: number, side: "R" | "L", toward: number) => {
     const [lo, hi] = side === "R" ? bandRight(y1, y2, boxes, W) : bandLeft(y1, y2, boxes, W);
     const amp = Math.min(9, Math.max(0, (hi - lo) / 2 - 2));
@@ -181,18 +197,17 @@ function buildPath(): { d: string; cuts: Box[]; w: number; h: number } | null {
     return { base, amp };
   };
 
-  /** El lado con la banda mas cercana al sitio al que va el hilo. */
   const pickSide = (y1: number, y2: number, toward: number) => {
-    const l = hangSpot(y1, y2, "L", toward);
-    const rr = hangSpot(y1, y2, "R", toward);
-    return Math.abs(l.base - toward) <= Math.abs(rr.base - toward) ? l : rr;
+    const left = hangSpot(y1, y2, "L", toward);
+    const right = hangSpot(y1, y2, "R", toward);
+    return Math.abs(left.base - toward) <= Math.abs(right.base - toward) ? left : right;
   };
 
   const pts: Pt[] = [{ x: mid, y: startY }];
   const at = () => pts[pts.length - 1];
   const push = (x: number, y: number) => pts.push({ x, y: Math.max(y, at().y + 8) });
 
-  /** Tramo colgado: una sola x, con un mecido lento y larguisimo. */
+  /** Appends a gently swaying vertical descent down to `yEnd`. */
   const hangTo = (yEnd: number, x: number, amp: number) => {
     const span = yEnd - at().y;
     if (span <= 24) return;
@@ -204,31 +219,26 @@ function buildPath(): { d: string; cuts: Box[]; w: number; h: number } | null {
     }
   };
 
-  // La punta suelta del final se recoge hacia dentro, y esa curva tambien
-  // necesita su caida: se reserva antes de decidir hasta donde cuelga el hilo.
+  // Reserve vertical space for the closing inward curve above the footer.
   const inwardDx = W * 0.06;
   const tailY = endY - sweep(inwardDx);
 
   const chanX = nodes.length ? nodes[0].x : mid;
   const knotTop = nodes.length ? nodes[0].y : 0;
   const knotBottom = nodes.length ? nodes[nodes.length - 1].y : 0;
-  // Solo se enhebra si hay sitio para entrar y salir del canal en curva.
+
+  // Only thread through `#experiencia` knots when there is room for smooth entry and exit curves.
   const threading =
     nodes.length > 0 &&
     knotTop - startY > sweep(chanX - mid) &&
     tailY - knotBottom > MIN_SWEEP;
 
   if (threading) {
-    /*
-      Del centro del hero al canal de LA EXPERIENCIA en una sola curva larga.
-      Nada de bajar antes por el costado y volver: ese rodeo es el que no cabe
-      en pantalla ancha y obligaba a resolverlo a codazos. Dentro del canal el
-      hilo baja tenso y sin mecerse, porque va a enhebrar tres nudos.
-    */
+    // Curve cleanly from hero center into the reserved `#experiencia` channel, drop taut through knots.
     push(chanX, startY + sweep(chanX - mid));
     hangTo(knotTop, chanX, 0);
     for (const n of nodes) push(n.x, n.y);
-    // Pasados los nudos vuelve a colgar suelto por el costado con mas aire.
+    // After the knots, drift into the nearest open margin for the lower sections.
     const spot = pickSide(knotBottom, tailY, chanX);
     push(spot.base, knotBottom + sweep(spot.base - chanX));
     hangTo(tailY, spot.base, spot.amp);
@@ -242,17 +252,16 @@ function buildPath(): { d: string; cuts: Box[]; w: number; h: number } | null {
   return { d: smooth(pts), cuts: raw.map((b) => inflate(b, CUT_PAD)), w: W, h: H };
 }
 
-/*
-  Los cortes. Se recorre la ruta y se anota que trozos caen encima de un
-  elemento: ahi el hilo desaparece y vuelve al otro lado. El resultado no es
-  otra ruta sino un patron de guiones, para que la curva siga siendo cuatro
-  bezier y no setecientos segmentos: el hilo se repinta en cada scroll y una
-  polilinea larga bajo el desenfoque le cuesta cara a un telefono.
-*/
+/**
+ * Samples the rendered SVG path every `SAMPLE` pixels and builds a `stroke-dasharray`
+ * pattern that hides segments overlapping any content box. Using a dash pattern keeps
+ * the geometry to a handful of cubic beziers (cheap to repaint under blur on mobile).
+ */
 function cutPattern(path: SVGPathElement, cuts: Box[]): { dash: string; offset: number } {
   const none = { dash: "none", offset: 0 };
   const total = path.getTotalLength();
   if (!total) return none;
+
   const vis: [number, number][] = [];
   let start: number | null = 0;
   for (let s = 0; s <= total; s += SAMPLE) {
@@ -269,50 +278,47 @@ function cutPattern(path: SVGPathElement, cuts: Box[]): { dash: string; offset: 
 
   const keep = vis.filter(([a, b]) => b - a >= MIN_RUN);
   const drawn = keep.reduce((n, [a, b]) => n + (b - a), 0);
-  // Si la pagina se come casi todo el hilo, mejor entero que un rastro de migajas.
+  // Fall back to an uncut thread if narrow viewports hide over 70% of the path.
   if (!keep.length || drawn < total * 0.3) return none;
 
   const parts: number[] = [];
   keep.forEach(([a, b], i) => {
-    if (i > 0) parts.push(a - keep[i - 1][1]); // el hueco
-    parts.push(b - a); // el trozo que se ve
+    if (i > 0) parts.push(a - keep[i - 1][1]); // hidden gap
+    parts.push(b - a); // visible run
   });
-  // Una ultima separacion mas larga que el hilo entero: el patron no se repite.
+  // Trailing gap longer than the full path prevents the dash pattern from repeating.
   parts.push(total);
-  // El desfase negativo arranca el patron donde empieza el primer trozo.
-  return { dash: parts.map(r).join(" "), offset: -keep[0][0] };
+  return { dash: parts.map(round1).join(" "), offset: -keep[0][0] };
 }
 
-/*
-  El SVG del hilo usa un viewBox 1:1 con la pagina, asi que una unidad del
-  trazado es un pixel y el eje Y del trazado es directamente la altura de
-  pagina. Por eso el hilo se dibuja "hasta donde va leyendo el visitante" con
-  un recorte: basta una franja desde arriba hasta esa altura. Los guiones
-  quedan libres para lo que de verdad los necesita, que son los cortes.
-*/
+let lastPathSignature = "";
 
-let lastD = "";
-
-/** Devuelve true si la ruta cambio. */
-function applyPath() {
+/**
+ * Recomputes and writes the SVG path, viewBox, and cut mask to `#hilo-svg`.
+ * Returns `true` when the path changed (signaling ScrollTrigger to refresh).
+ */
+function applyPath(): boolean {
   const res = buildPath();
   const svg = document.getElementById("hilo-svg") as SVGSVGElement | null;
   if (!res || !svg) return false;
-  if (res.d === lastD) return false;
-  lastD = res.d;
+  if (res.d === lastPathSignature) return false;
+  lastPathSignature = res.d;
+
+  // 1:1 pixel viewBox ensures stroke widths and dash lengths map directly to CSS pixels.
   svg.setAttribute("viewBox", `0 0 ${res.w} ${res.h}`);
   const paths = [...document.querySelectorAll<SVGPathElement>("path.hilo-main")];
   paths.forEach((p) => {
     p.setAttribute("d", res.d);
-    // Con el viewBox 1:1 sobra, y ademas enturbia las unidades del guion.
     p.removeAttribute("vector-effect");
   });
+
   const pat = paths.length ? cutPattern(paths[0], res.cuts) : { dash: "none", offset: 0 };
   paths.forEach((p) => {
     p.setAttribute("stroke-dasharray", pat.dash);
-    p.setAttribute("stroke-dashoffset", String(r(pat.offset)));
+    p.setAttribute("stroke-dashoffset", String(round1(pat.offset)));
   });
-  // Sin animacion el hilo se ve entero; el recorte solo lo tapa al hacer scroll.
+
+  // Default to fully visible; the scroll listener shrinks and animates height when motion is on.
   const clip = document.getElementById("hilo-clip-rect");
   if (clip) {
     clip.setAttribute("width", String(res.w));
@@ -321,11 +327,16 @@ function applyPath() {
   return true;
 }
 
+/* -------------------------------------------------------------------------- */
+/* React lifecycle wrapper                                                    */
+/* -------------------------------------------------------------------------- */
+
 export default function Fx() {
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    // La ruta se mide siempre, tambien sin animacion, para que nunca tape nada.
+    // Reset cache on mount (important for React StrictMode double-invocation in dev).
+    lastPathSignature = "";
     applyPath();
 
     if (reduced) {
@@ -349,7 +360,7 @@ export default function Fx() {
     let drawMain = () => {};
 
     const ctx = gsap.context(() => {
-      // Hero title: lines mask upward, 80ms stagger, expo out
+      // 1. Hero typography: masked upward reveal with 80ms stagger.
       gsap.set("[data-line-inner]", { yPercent: 110 });
       gsap.to("[data-line-inner]", {
         yPercent: 0,
@@ -359,7 +370,7 @@ export default function Fx() {
         delay: 0.15,
       });
 
-      // El hilo, beat 1: draws itself beneath the title after the title settles
+      // 2. Hero thread beat: draws beneath the main title once headlines settle.
       const heroPath = document.querySelector<SVGPathElement>("#hilo-hero-path");
       if (heroPath) {
         const len = heroPath.getTotalLength();
@@ -367,8 +378,7 @@ export default function Fx() {
         gsap.to(heroPath, { strokeDashoffset: 0, duration: 2, ease: "expo.inOut", delay: 1.15 });
       }
 
-      // El hilo, beat 2: continues down the whole page, scrubbed.
-      // Se rehace cada vez que la ruta cambia (imagenes, embed, ancho).
+      // 3. Full-page thread: scrubbed clip rectangle leading slightly ahead of scroll position.
       let mainST: ScrollTrigger | null = null;
       drawMain = () => {
         mainST?.kill();
@@ -376,7 +386,6 @@ export default function Fx() {
         const clip = document.getElementById("hilo-clip-rect");
         if (!clip) return;
         clip.setAttribute("height", "0");
-        // La punta del hilo va justo por delante de la lectura.
         const head = { y: 0 };
         const setY = gsap.quickTo(head, "y", {
           duration: 0.45,
@@ -395,21 +404,7 @@ export default function Fx() {
       };
       drawMain();
 
-      // El hilo, beat 3: branches into a constellation of people, then rejoins
-      document.querySelectorAll<SVGPathElement>(".hilo-rama").forEach((p) => {
-        const len = p.getTotalLength();
-        gsap.set(p, { strokeDasharray: len, strokeDashoffset: len });
-        gsap.to(p, {
-          strokeDashoffset: 0,
-          ease: "none",
-          scrollTrigger: {
-            trigger: "#experiencia",
-            start: "top 75%",
-            end: "bottom 75%",
-            scrub: 0.8,
-          },
-        });
-      });
+      // 4. Experience section knots fade in as the thread reaches them.
       gsap.set(".hilo-punto", { opacity: 0 });
       gsap.to(".hilo-punto", {
         opacity: 1,
@@ -423,7 +418,7 @@ export default function Fx() {
         },
       });
 
-      // Quiet layer: section reveals, children staggered 60ms, play once
+      // 5. Quiet layer: staggered 24px upward section reveals (play once).
       gsap.utils.toArray<HTMLElement>("[data-reveal]").forEach((sec) => {
         const kids = sec.querySelectorAll("[data-rc]");
         if (!kids.length) return;
@@ -438,7 +433,7 @@ export default function Fx() {
         });
       });
 
-      // Quiet layer: images settle from 1.05 and drift a maximum of 16px
+      // 6. Quiet layer: poster gently settles from 1.05x to 1x on entry.
       gsap.utils.toArray<HTMLElement>("[data-zoom]").forEach((img) => {
         gsap.fromTo(
           img,
@@ -451,29 +446,13 @@ export default function Fx() {
           }
         );
       });
-      gsap.utils.toArray<HTMLElement>("[data-parallax]").forEach((img) => {
-        gsap.fromTo(
-          img,
-          { y: -16 },
-          {
-            y: 16,
-            ease: "none",
-            scrollTrigger: { trigger: img, start: "top bottom", end: "bottom top", scrub: true },
-          }
-        );
-      });
     });
 
-    /*
-      La maquetacion se mueve despues del montaje: fuentes, imagenes y el
-      embed de Instagram cambian las alturas. Cada vez que eso pasa se
-      recalcula la ruta y se rehace el trazo, para que el hilo nunca quede
-      encima de un elemento que se movio.
-    */
-    let t: ReturnType<typeof setTimeout>;
+    // Re-measure when web fonts, images, or viewport dimensions shift document height.
+    let debounceTimer: ReturnType<typeof setTimeout>;
     const recompute = () => {
-      clearTimeout(t);
-      t = setTimeout(() => {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
         if (applyPath()) {
           drawMain();
           ScrollTrigger.refresh();
@@ -487,7 +466,7 @@ export default function Fx() {
     ro.observe(document.body);
 
     return () => {
-      clearTimeout(t);
+      clearTimeout(debounceTimer);
       window.removeEventListener("resize", recompute);
       window.removeEventListener("load", recompute);
       ro.disconnect();

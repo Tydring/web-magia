@@ -1,8 +1,15 @@
-# Netlify configuration for rafaelgmagia.com
+# ============================================================================
+# Netlify configuration for rafaelgmagia.com (Combined Deployment)
+# ============================================================================
+# Builds the static main site (`index.html` + `img/`) and bundles the Next.js
+# static export from `conexiones-app/` at `/conexiones`. See `build.sh`.
+#
+# Standalone deployment note:
+# If deploying `conexiones-app/` as its own independent Netlify site, set the
+# Netlify Base Directory to `conexiones-app`, Build Command to `npm run build`,
+# and Publish Directory to `out`. Leave `NEXT_PUBLIC_BASE_PATH` unset.
+# ============================================================================
 
-# ── Build ──────────────────────────────────────────────────────
-# Static site from repo root + conexiones-app (Next.js static export)
-# served at /conexiones. See build.sh.
 [build]
   command = "bash build.sh"
   publish = "dist"
@@ -10,30 +17,30 @@
 [build.environment]
   NODE_VERSION = "20"
 
-# ── Redirects ──────────────────────────────────────────────────
-# Force www → apex (optional, uncomment if preferred)
+# Optional redirect: force www to apex domain (uncomment if desired)
 # [[redirects]]
 #   from = "https://www.rafaelgmagia.com/*"
 #   to   = "https://rafaelgmagia.com/:splat"
 #   status = 301
 #   force  = true
 
-# ── Security Headers ───────────────────────────────────────────
+# ============================================================================
+# Security Headers
+# ============================================================================
 [[headers]]
   for = "/*"
   [headers.values]
-    # Prevent site from being embedded in iframes (clickjacking)
+    # Prevent clickjacking by blocking iframe embedding
     X-Frame-Options = "DENY"
 
-    # Stop browsers from MIME-sniffing the content type
+    # Prevent browsers from MIME-sniffing response content types
     X-Content-Type-Options = "nosniff"
 
-    # Only send origin in referrer header when navigating inside HTTPS
+    # Send full referrer only for same-origin requests; origin-only cross-origin
     Referrer-Policy = "strict-origin-when-cross-origin"
 
-    # Restrict browser features (no camera, microphone, etc.)
+    # Disable unused browser hardware APIs
     Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=()"
 
-    # Allow Google Fonts + Instagram embeds (embed.js + iframes en
-    # /conexiones); todo lo demás restringido al propio origen
-    Content-Security-Policy = "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://www.instagram.com https://*.cdninstagram.com; script-src 'self' 'unsafe-inline' https://www.instagram.com; connect-src 'self' https://www.instagram.com; frame-src https://www.instagram.com; frame-ancestors 'none';"
+    # Strict CSP: self-hosted assets + Google Fonts only (all media is self-hosted)
+    Content-Security-Policy = "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none';"

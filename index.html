@@ -1,4 +1,53 @@
 <!doctype html>
+<!--
+  ============================================================================
+  RAFAEL GORROCHOTEGUI: MAIN PORTFOLIO WEBSITE (rafaelgmagia.com)
+  ============================================================================
+  Zero-dependency single-file static website (embedded CSS + HTML + JS).
+  No build step is required to preview or deploy this file on its own; serve
+  the repository root over HTTP (e.g. `python3 -m http.server 8080`).
+
+  TABLE OF CONTENTS
+  ----------------------------------------------------------------------------
+  CSS (<style>):
+    1. CSS Custom Properties (:root design tokens: blacks, off-white, gold, radii)
+    2. Reset & Base Typography (Montserrat 300-900)
+    3. Global Utilities (.container, .btn, .gold-divider, .fade-up)
+    4. Loader Screen & Custom Desktop Gold Cursor
+    5. Sticky Pill Navigation & Mobile Drawer
+    6. Hero Section (100dvh, parallax backdrop, canvas particles)
+    7. Shows & Clases Shared Components (asymmetric galleries, cards, bios, marquee, forms)
+    8. Responsive Breakpoints (1024px, 768px, 480px) & Reduced Motion
+
+  HTML (<main>):
+    - #loader          Gold progress-bar intro screen (1.8s total)
+    - #navbar          Fixed pill navbar (Shows, Clases, Conexiones, Contacto)
+    - #hero            Full-viewport intro with CTAs to #shows and #clases
+    - #shows           Shows block: gallery (8 photos), 6 service cards, bio, logos, form, socials
+    - #clases          Clases block: gallery (5 photos), 2 age tiers, bio, logos, form, socials
+    - #footer          Name, location, email, copyright
+
+  JAVASCRIPT (<script>):
+    - Loader           Runs progress bar and sets `body.loaded` after 1.8s
+    - Custom Cursor    Desktop-only (`pointer: fine`) dot + eased ring tracker
+    - Navbar           Scroll shadow, mobile drawer toggle, active-link observer
+    - Hero Parallax    Updates `--hero-parallax` via rAF scroll listener
+    - Hero Particles   60 drifting gold dots on `#heroCanvas` (skipped on reduced-motion)
+    - Hero Stagger     Sequential reveal for hero eyebrow, name, slogan, CTAs
+    - Fade-up Observer IntersectionObserver + MutationObserver for `.fade-up` elements
+    - Card Flip        Easter egg: clicking any `[data-secret]` card flips to reveal a quote
+    - RG Logo Secret   Easter egg: clicking `.nav-logo` 5 times triggers spin + tooltip
+
+  QUICK MAINTENANCE GUIDE
+  ----------------------------------------------------------------------------
+  - Images: Web-optimized photos live in `img/` (originals live in `assets/`).
+  - Conexiones link: `.nav-links` and `#navDrawer` point to `/conexiones/`.
+    If Conexiones is deployed to its own standalone domain, update those two hrefs.
+  - Contact forms: `#shows-contact` and `#clases-contact` currently submit via `mailto:`.
+    Replace `action="mailto:..."` with Formspree, Web3Forms, or Netlify Forms for
+    direct server-side email delivery.
+  ============================================================================
+-->
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
@@ -777,7 +826,7 @@
       }
 
       /* ═══════════════════════════════════════════════════════
-           8. SHOWS & CLASES — SHARED COMPONENTS
+           8. SHOWS & CLASES: SHARED COMPONENTS
         ═══════════════════════════════════════════════════════ */
 
       /* Block wrappers */
@@ -849,7 +898,7 @@
         opacity: 1;
       }
 
-      /* Shows gallery — 9 photos, rich asymmetric layout */
+      /* Shows gallery: 8 photos, asymmetric 12-column layout */
       #shows-gallery .gallery-item:nth-child(1) {
         grid-column: 1 / 8;
         grid-row: 1 / 3;
@@ -903,7 +952,7 @@
         object-position: center 40%;
       }
 
-      /* Clases gallery — 5 photos, same pattern */
+      /* Clases gallery: 5 photos, matching asymmetric grid */
       #clases-gallery .gallery-item:nth-child(1) {
         grid-column: 1 / 6;
         grid-row: 1 / 3;
@@ -1432,7 +1481,7 @@
           aspect-ratio: 16 / 9;
         }
 
-        /* Reset ALL asymmetric placements — including items 7 and 8 */
+        /* Reset all asymmetric placements, including items 7 and 8 */
         #shows-gallery .gallery-item:nth-child(2),
         #shows-gallery .gallery-item:nth-child(3),
         #shows-gallery .gallery-item:nth-child(4),
@@ -2121,21 +2170,21 @@
                 <img
                   class="marquee-logo"
                   src="img/logo-4.webp"
-                  alt="Logo"
+                  alt="Cliente 4"
                 /><span class="marquee-sep"></span>
               </div>
               <div class="marquee-item">
                 <img
                   class="marquee-logo"
                   src="img/logo-5.webp"
-                  alt="Logo"
+                  alt="Shanklish Caracas"
                 /><span class="marquee-sep"></span>
               </div>
               <div class="marquee-item">
                 <img
                   class="marquee-logo"
                   src="img/logo-6.webp"
-                  alt="Logo"
+                  alt="Grupo Leti"
                 /><span class="marquee-sep"></span>
               </div>
             </div>
@@ -2165,21 +2214,21 @@
                 <img
                   class="marquee-logo"
                   src="img/logo-4.webp"
-                  alt="Logo"
+                  alt="Cliente 4"
                 /><span class="marquee-sep"></span>
               </div>
               <div class="marquee-item">
                 <img
                   class="marquee-logo"
                   src="img/logo-5.webp"
-                  alt="Logo"
+                  alt="Shanklish Caracas"
                 /><span class="marquee-sep"></span>
               </div>
               <div class="marquee-item">
                 <img
                   class="marquee-logo"
                   src="img/logo-6.webp"
-                  alt="Logo"
+                  alt="Grupo Leti"
                 /><span class="marquee-sep"></span>
               </div>
             </div>
@@ -2194,6 +2243,11 @@
                 <span class="section-tag">Contacto</span>
                 <h2 class="section-title">Solicita tu Show</h2>
               </div>
+              <!--
+                Contact form currently uses mailto: (opens visitor's email client).
+                To enable server-side delivery on Netlify, remove `action` and
+                `enctype`, then add `name="shows"` (or `"clases"`) and `data-netlify="true"`.
+              -->
               <form
                 class="contact-form fade-up"
                 data-delay="80"
@@ -2502,21 +2556,21 @@
                 <img
                   class="marquee-logo"
                   src="img/logo-4.webp"
-                  alt="Logo"
+                  alt="Cliente 4"
                 /><span class="marquee-sep"></span>
               </div>
               <div class="marquee-item">
                 <img
                   class="marquee-logo"
                   src="img/logo-5.webp"
-                  alt="Logo"
+                  alt="Shanklish Caracas"
                 /><span class="marquee-sep"></span>
               </div>
               <div class="marquee-item">
                 <img
                   class="marquee-logo"
                   src="img/logo-6.webp"
-                  alt="Logo"
+                  alt="Grupo Leti"
                 /><span class="marquee-sep"></span>
               </div>
             </div>
@@ -2546,21 +2600,21 @@
                 <img
                   class="marquee-logo"
                   src="img/logo-4.webp"
-                  alt="Logo"
+                  alt="Cliente 4"
                 /><span class="marquee-sep"></span>
               </div>
               <div class="marquee-item">
                 <img
                   class="marquee-logo"
                   src="img/logo-5.webp"
-                  alt="Logo"
+                  alt="Shanklish Caracas"
                 /><span class="marquee-sep"></span>
               </div>
               <div class="marquee-item">
                 <img
                   class="marquee-logo"
                   src="img/logo-6.webp"
-                  alt="Logo"
+                  alt="Grupo Leti"
                 /><span class="marquee-sep"></span>
               </div>
             </div>
@@ -2575,6 +2629,11 @@
                 <span class="section-tag">Contacto</span>
                 <h2 class="section-title">Solicita una Clase</h2>
               </div>
+              <!--
+                Contact form currently uses mailto: (opens visitor's email client).
+                To enable server-side delivery on Netlify, remove `action` and
+                `enctype`, then add `name="shows"` (or `"clases"`) and `data-netlify="true"`.
+              -->
               <form
                 class="contact-form fade-up"
                 data-delay="80"
@@ -2721,7 +2780,7 @@
               >rafaelgmagia@gmail.com</a
             >
             <p class="footer-copy">
-              © 2025 Rafael Gorrochotegui. Todos los derechos reservados.
+              © 2026 Rafael Gorrochotegui. Todos los derechos reservados.
             </p>
           </div>
         </footer>
@@ -2729,11 +2788,21 @@
       <!-- /clases-block -->
     </main>
 
-    <!-- ══════════════════════════════════════════
-         JAVASCRIPT
-    ══════════════════════════════════════════ -->
+    <!-- ========================================================================
+         INTERACTIVE SCRIPTS (Zero dependencies, vanilla ES6+)
+         Modules:
+           1. Loader screen timing
+           2. Desktop custom gold cursor (dot + eased ring)
+           3. Sticky navbar scroll state, mobile drawer, active-section observer
+           4. Hero scroll parallax (--hero-parallax CSS var)
+           5. Hero canvas gold particle field (disabled on prefers-reduced-motion)
+           6. Hero staggered headline reveal
+           7. Global scroll fade-up observer
+           8. Card flip easter egg ([data-secret])
+           9. RG nav-logo 5-click easter egg
+    ========================================================================= -->
     <script>
-      /* ── LOADER ─────────────────────────────── */
+      /* 1. LOADER: Animates the top progress bar (1.2s) and reveals the page (1.8s). */
       (function () {
         const loader = document.getElementById("loader");
         const bar = document.getElementById("loaderBar");
@@ -2750,7 +2819,7 @@
         }, 1800); // 1200ms bar + 600ms settle
       })();
 
-      /* ── CUSTOM CURSOR ──────────────────────── */
+      /* 2. CUSTOM CURSOR: Desktop-only (pointer: fine) dot + interpolated outer ring. */
       (function () {
         if (window.matchMedia("(pointer: coarse)").matches) return;
 
@@ -2800,7 +2869,7 @@
         });
       })();
 
-      /* ── NAVBAR ─────────────────────────────── */
+      /* 3. NAVBAR: Scroll elevation, mobile drawer toggle, and active-link tracking. */
       (function () {
         const navbar = document.getElementById("navbar");
         const hamburger = document.getElementById("navHamburger");
@@ -2863,7 +2932,7 @@
         window.addEventListener("load", initNavObserver);
       })();
 
-      /* ── HERO PARALLAX ──────────────────────── */
+      /* 4. HERO PARALLAX: Updates CSS variable --hero-parallax via rAF scroll loop. */
       (function () {
         var hero = document.getElementById("hero");
         if (!hero) return;
@@ -2886,7 +2955,7 @@
         );
       })();
 
-      /* ── HERO CANVAS PARTICLES ──────────────── */
+      /* 5. HERO CANVAS PARTICLES: 60 upward-drifting gold dots (skipped on reduced motion). */
       (function () {
         var canvas = document.getElementById("heroCanvas");
         if (!canvas) return;
@@ -2957,7 +3026,7 @@
         tick();
       })();
 
-      /* ── HERO STAGGER REVEAL ─────────────────── */
+      /* 6. HERO STAGGER REVEAL: Sequentially reveals hero elements right after loader exits. */
       (function () {
         var items = [
           ["heroEyebrow", 0],
@@ -2976,7 +3045,7 @@
         }, 1850);
       })();
 
-      /* ── INTERSECTION OBSERVER (fade-up) ───── */
+      /* 7. FADE-UP OBSERVER: Reveals .fade-up elements once they cross 12% viewport visibility. */
       (function () {
         const observer = new IntersectionObserver(
           (entries) => {
@@ -3010,7 +3079,7 @@
         }).observe(document.body, { childList: true, subtree: true });
       })();
 
-      /* ── EASTER EGG: CARD FLIP REVEAL ─────── */
+      /* 8. EASTER EGG (CARD FLIP): Wraps [data-secret] cards in 3D front/back faces on click. */
       (function () {
         var cards = document.querySelectorAll("[data-secret]");
         cards.forEach(function (card) {
@@ -3023,7 +3092,7 @@
             front.appendChild(card.firstChild);
           }
 
-          // Create .card-back (safe DOM construction — no innerHTML with user data)
+          // Create .card-back (safe DOM construction: no innerHTML with user data)
           var back = document.createElement("div");
           back.className = "card-back";
           var backIcon = document.createElement("span");
@@ -3049,7 +3118,7 @@
         });
       })();
 
-      /* ── EASTER EGG: RG LOGO SECRET ──────── */
+      /* 9. EASTER EGG (RG LOGO): 5 rapid clicks on .nav-logo trigger a spin and secret tooltip. */
       (function () {
         var logo = document.querySelector(".nav-logo");
         if (!logo) return;
